@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { 
   Brain, 
   Send, 
@@ -7,11 +8,15 @@ import {
   Clock, 
   FileText, 
   ChevronRight,
-  Loader2 
+  Loader2,
+  AlertCircle,
+  Map
 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { aiSpatialQuery } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 const exampleQueries = [
   "Find all parcels in Travis County over 5 acres with commercial zoning",
@@ -22,40 +27,82 @@ const exampleQueries = [
 
 interface QueryResult {
   query: string;
-  interpretation: string;
+  interpretation: {
+    intent_type: string;
+    counties: string[];
+    min_acres: number | null;
+    max_acres: number | null;
+    zoning_codes: string[];
+    opportunity_zone: boolean | null;
+  };
+  explanation: string;
   resultCount: number;
   confidence: number;
+  executionTime: number;
   executedAt: Date;
+  results: unknown[];
 }
 
 const AIConsolePage = () => {
   const [query, setQuery] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<QueryResult[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const generateSessionId = () => {
+    return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim() || isProcessing) return;
 
     setIsProcessing(true);
+    setError(null);
 
-    // Simulate AI processing (would connect to edge function)
-    setTimeout(() => {
+    try {
+      const sessionId = generateSessionId();
+      const response = await aiSpatialQuery(query, sessionId);
+
       const newResult: QueryResult = {
-        query: query,
-        interpretation: `Searching for parcels matching: "${query}"`,
-        resultCount: Math.floor(Math.random() * 500) + 10,
-        confidence: 0.85 + Math.random() * 0.14,
+        query: response.query,
+        interpretation: response.interpretation,
+        explanation: response.explanation,
+        resultCount: response.result_count,
+        confidence: response.confidence,
+        executionTime: response.execution_time_ms,
         executedAt: new Date(),
+        results: response.results,
       };
+
       setResults((prev) => [newResult, ...prev]);
       setQuery("");
+
+      toast({
+        title: "Query executed successfully",
+        description: `Found ${response.result_count} results in ${response.execution_time_ms}ms`,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to execute query";
+      setError(message);
+      toast({
+        title: "Query failed",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
       setIsProcessing(false);
-    }, 1500);
+    }
   };
 
   const handleExampleClick = (example: string) => {
     setQuery(example);
+  };
+
+  const handleViewOnMap = () => {
+    navigate("/map");
   };
 
   return (
@@ -99,7 +146,7 @@ const AIConsolePage = () => {
               <div className="flex items-center justify-between mt-4">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Sparkles className="h-3 w-3 text-primary" />
-                  Powered by AI with full audit logging
+                  Powered by GPT-4o with full audit logging
                 </div>
                 <Button
                   type="submit"
@@ -121,6 +168,24 @@ const AIConsolePage = () => {
               </div>
             </div>
           </form>
+
+          {/* Error Display */}
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/30 flex items-start gap-3"
+            >
+              <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-destructive">Query Error</p>
+                <p className="text-sm text-muted-foreground mt-1">{error}</p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Make sure the database schema has been created and edge functions are deployed.
+                </p>
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
         {/* Example Queries */}
@@ -136,7 +201,8 @@ const AIConsolePage = () => {
               <button
                 key={example}
                 onClick={() => handleExampleClick(example)}
-                className="px-3 py-2 text-sm rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all"
+                disabled={isProcessing}
+                className="px-3 py-2 text-sm rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-all disabled:opacity-50"
               >
                 {example.length > 50 ? `${example.slice(0, 50)}...` : example}
               </button>
@@ -171,10 +237,37 @@ const AIConsolePage = () => {
 
                   {/* Interpretation */}
                   <div className="mb-4 p-3 rounded-lg bg-muted/30">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground mb-2">
                       <span className="text-primary font-medium">AI Interpretation:</span>{" "}
-                      {result.interpretation}
+                      {result.explanation}
                     </p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {result.interpretation.counties.length > 0 && (
+                        <span className="px-2 py-1 text-xs rounded bg-primary/10 text-primary">
+                          Counties: {result.interpretation.counties.join(", ")}
+                        </span>
+                      )}
+                      {result.interpretation.min_acres && (
+                        <span className="px-2 py-1 text-xs rounded bg-accent/10 text-accent">
+                          Min: {result.interpretation.min_acres} acres
+                        </span>
+                      )}
+                      {result.interpretation.max_acres && (
+                        <span className="px-2 py-1 text-xs rounded bg-accent/10 text-accent">
+                          Max: {result.interpretation.max_acres} acres
+                        </span>
+                      )}
+                      {result.interpretation.zoning_codes.length > 0 && (
+                        <span className="px-2 py-1 text-xs rounded bg-secondary/20 text-secondary">
+                          Zoning: {result.interpretation.zoning_codes.join(", ")}
+                        </span>
+                      )}
+                      {result.interpretation.opportunity_zone === true && (
+                        <span className="px-2 py-1 text-xs rounded bg-plasma/10 text-plasma">
+                          Opportunity Zone
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Stats */}
@@ -191,6 +284,12 @@ const AIConsolePage = () => {
                         {(result.confidence * 100).toFixed(1)}%
                       </span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-muted-foreground">Time:</span>
+                      <span className="font-medium">
+                        {result.executionTime}ms
+                      </span>
+                    </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Clock className="h-3 w-3" />
                       {result.executedAt.toLocaleTimeString()}
@@ -201,8 +300,10 @@ const AIConsolePage = () => {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={handleViewOnMap}
                     className="mt-4 border-primary/30 text-primary hover:bg-primary/10"
                   >
+                    <Map className="h-4 w-4 mr-1" />
                     View on Map
                     <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
@@ -213,7 +314,7 @@ const AIConsolePage = () => {
         )}
 
         {/* Empty State */}
-        {results.length === 0 && (
+        {results.length === 0 && !error && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
