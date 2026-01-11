@@ -1,11 +1,19 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Menu, X, Map, BarChart3, Brain, Users, Building2, Info } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, Map, BarChart3, Brain, Users, Building2, Info, LogOut, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Logo } from "./Logo";
 import { BackButton } from "./BackButton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const navItems = [
   { path: "/map", label: "Intelligence Map", icon: Map },
@@ -19,6 +27,13 @@ const navItems = [
 export const Navigation = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
@@ -54,21 +69,50 @@ export const Navigation = () => {
               })}
             </div>
 
-            {/* Right: CTA */}
+            {/* Right: Auth */}
             <div className="hidden lg:flex items-center gap-3">
-              <Button 
-                variant="outline" 
-                size="sm"
-                className="border-primary/30 text-primary hover:bg-primary/10"
-              >
-                Sign In
-              </Button>
-              <Button 
-                size="sm"
-                className="btn-premium text-primary-foreground font-semibold"
-              >
-                Get Started
-              </Button>
+              {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-primary/30 text-primary hover:bg-primary/10 gap-2"
+                    >
+                      <User className="h-4 w-4" />
+                      {user.email?.split("@")[0]}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-card border-border">
+                    <DropdownMenuItem className="text-muted-foreground">
+                      {user.email}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+                      <LogOut className="h-4 w-4 mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate("/signin")}
+                    className="border-primary/30 text-primary hover:bg-primary/10"
+                  >
+                    Sign In
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => navigate("/signup")}
+                    className="btn-premium text-primary-foreground font-semibold"
+                  >
+                    Get Started
+                  </Button>
+                </>
+              )}
             </div>
 
             {/* Mobile Menu Button */}
@@ -113,15 +157,43 @@ export const Navigation = () => {
                   );
                 })}
                 <div className="pt-4 space-y-2 border-t border-border/50">
-                  <Button 
-                    variant="outline" 
-                    className="w-full border-primary/30 text-primary"
-                  >
-                    Sign In
-                  </Button>
-                  <Button className="w-full btn-premium text-primary-foreground font-semibold">
-                    Get Started
-                  </Button>
+                  {user ? (
+                    <>
+                      <div className="px-4 py-2 text-sm text-muted-foreground">
+                        {user.email}
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={handleSignOut}
+                        className="w-full border-destructive/30 text-destructive"
+                      >
+                        <LogOut className="h-4 w-4 mr-2" />
+                        Sign Out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          navigate("/signin");
+                        }}
+                        className="w-full border-primary/30 text-primary"
+                      >
+                        Sign In
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          navigate("/signup");
+                        }}
+                        className="w-full btn-premium text-primary-foreground font-semibold"
+                      >
+                        Get Started
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -20,11 +20,15 @@ interface AIQueryResponse {
 
 export async function aiSpatialQuery(
   query: string,
-  sessionId?: string
+  sessionId?: string,
+  accessToken?: string
 ): Promise<AIQueryResponse> {
   const response = await fetch(`${SUPABASE_URL}/functions/v1/ai-spatial-query`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
     body: JSON.stringify({ query, session_id: sessionId }),
   });
 
@@ -36,10 +40,13 @@ export async function aiSpatialQuery(
   return response.json();
 }
 
-export async function getParcelInsight(parcelId: string) {
+export async function getParcelInsight(parcelId: string, accessToken?: string) {
   const response = await fetch(`${SUPABASE_URL}/functions/v1/parcel-insight`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
     body: JSON.stringify({ parcel_id: parcelId }),
   });
 
@@ -51,10 +58,17 @@ export async function getParcelInsight(parcelId: string) {
   return response.json();
 }
 
-export async function getMarketForecast(countyFips?: string, geoHash?: string) {
+export async function getMarketForecast(
+  countyFips?: string,
+  geoHash?: string,
+  accessToken?: string
+) {
   const response = await fetch(`${SUPABASE_URL}/functions/v1/market-forecast`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
     body: JSON.stringify({ county_fips: countyFips, geo_hash: geoHash }),
   });
 
