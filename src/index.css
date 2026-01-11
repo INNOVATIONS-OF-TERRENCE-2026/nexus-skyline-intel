@@ -2,95 +2,91 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
+/* NEXUS REALTY INTELLIGENCE Design System
+   All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Core Brand Colors */
+    --background: 220 20% 6%; /* Obsidian Black #0B0F14 */
+    --foreground: 210 40% 98%; /* Ivory Light #F8FAFC */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 222 30% 8%; /* Void Charcoal #111827 */
+    --card-foreground: 210 40% 98%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 222 30% 8%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Imperial Gold - Primary */
+    --primary: 43 56% 52%; /* Imperial Gold #D4AF37 */
+    --primary-foreground: 220 20% 6%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Molten Amber - Secondary */
+    --secondary: 43 100% 51%; /* Molten Amber #FFB703 */
+    --secondary-foreground: 220 20% 6%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    /* Quantum Teal - Accent */
+    --accent: 168 100% 48%; /* Quantum Teal #00F5D4 */
+    --accent-foreground: 220 20% 6%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Plasma Blue */
+    --plasma: 217 100% 62%; /* Plasma Blue #3A86FF */
+    --plasma-foreground: 210 40% 98%;
 
-    --destructive: 0 84.2% 60.2%;
+    --muted: 222 20% 14%;
+    --muted-foreground: 215 20% 65%;
+
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 222 20% 18%;
+    --input: 222 20% 18%;
+    --ring: 43 56% 52%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 98%;
+    /* Glassmorphism */
+    --glass-bg: 222 30% 8% / 0.7;
+    --glass-border: 0 0% 100% / 0.1;
+    --glass-blur: 20px;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
+    /* Glow Effects */
+    --glow-gold: 43 56% 52%;
+    --glow-teal: 168 100% 48%;
+    --glow-blue: 217 100% 62%;
 
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Sidebar */
+    --sidebar-background: 222 30% 6%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 43 56% 52%;
+    --sidebar-primary-foreground: 220 20% 6%;
+    --sidebar-accent: 222 20% 14%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 222 20% 18%;
+    --sidebar-ring: 43 56% 52%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 220 20% 6%;
     --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
+    --card: 222 30% 8%;
     --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
+    --popover: 222 30% 8%;
     --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
+    --primary: 43 56% 52%;
+    --primary-foreground: 220 20% 6%;
+    --secondary: 43 100% 51%;
+    --secondary-foreground: 220 20% 6%;
+    --accent: 168 100% 48%;
+    --accent-foreground: 220 20% 6%;
+    --muted: 222 20% 14%;
+    --muted-foreground: 215 20% 65%;
+    --destructive: 0 62% 30%;
     --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 222 20% 18%;
+    --input: 222 20% 18%;
+    --ring: 43 56% 52%;
   }
 }
 
@@ -99,7 +95,161 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Custom Scrollbar - Always Visible */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-background;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted rounded-full;
+    border: 2px solid hsl(var(--background));
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary/50;
+  }
+
+  /* Firefox */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted)) hsl(var(--background));
+  }
+}
+
+@layer components {
+  /* Glassmorphism */
+  .glass {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid hsl(var(--glass-border));
+  }
+
+  .glass-strong {
+    background: hsl(222 30% 8% / 0.85);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid hsl(0 0% 100% / 0.15);
+  }
+
+  /* Gold Glow */
+  .glow-gold {
+    box-shadow: 
+      0 0 20px hsl(var(--glow-gold) / 0.2),
+      0 0 40px hsl(var(--glow-gold) / 0.1);
+  }
+
+  .glow-gold-intense {
+    box-shadow: 
+      0 0 30px hsl(var(--glow-gold) / 0.4),
+      0 0 60px hsl(var(--glow-gold) / 0.2),
+      0 0 100px hsl(var(--glow-gold) / 0.1);
+  }
+
+  /* Teal Glow */
+  .glow-teal {
+    box-shadow: 
+      0 0 20px hsl(var(--glow-teal) / 0.2),
+      0 0 40px hsl(var(--glow-teal) / 0.1);
+  }
+
+  /* Blue Glow */
+  .glow-blue {
+    box-shadow: 
+      0 0 20px hsl(var(--glow-blue) / 0.2),
+      0 0 40px hsl(var(--glow-blue) / 0.1);
+  }
+
+  /* Text Glow */
+  .text-glow-gold {
+    text-shadow: 0 0 20px hsl(var(--glow-gold) / 0.5);
+  }
+
+  .text-glow-teal {
+    text-shadow: 0 0 20px hsl(var(--glow-teal) / 0.5);
+  }
+
+  /* Gradient Backgrounds */
+  .gradient-radial-gold {
+    background: radial-gradient(
+      ellipse at center,
+      hsl(var(--glow-gold) / 0.1) 0%,
+      transparent 70%
+    );
+  }
+
+  .gradient-mesh {
+    background: 
+      radial-gradient(at 40% 20%, hsl(var(--glow-gold) / 0.08) 0%, transparent 50%),
+      radial-gradient(at 80% 0%, hsl(var(--glow-blue) / 0.06) 0%, transparent 50%),
+      radial-gradient(at 0% 50%, hsl(var(--glow-teal) / 0.05) 0%, transparent 50%),
+      radial-gradient(at 80% 50%, hsl(var(--glow-gold) / 0.04) 0%, transparent 50%),
+      radial-gradient(at 0% 100%, hsl(var(--glow-blue) / 0.06) 0%, transparent 50%);
+  }
+
+  /* Neon Border */
+  .border-glow-gold {
+    border: 1px solid hsl(var(--glow-gold) / 0.3);
+    box-shadow: 
+      inset 0 0 20px hsl(var(--glow-gold) / 0.05),
+      0 0 20px hsl(var(--glow-gold) / 0.1);
+  }
+
+  /* Premium Button */
+  .btn-premium {
+    @apply relative overflow-hidden;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--secondary)) 100%
+    );
+  }
+
+  .btn-premium::before {
+    content: '';
+    @apply absolute inset-0 opacity-0 transition-opacity duration-300;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--secondary)) 0%,
+      hsl(var(--primary)) 100%
+    );
+  }
+
+  .btn-premium:hover::before {
+    @apply opacity-100;
+  }
+
+  /* Logo watermark */
+  .watermark {
+    @apply opacity-[0.06] pointer-events-none select-none;
+  }
+}
+
+@layer utilities {
+  /* Animation Delays */
+  .animation-delay-100 { animation-delay: 100ms; }
+  .animation-delay-200 { animation-delay: 200ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+  .animation-delay-700 { animation-delay: 700ms; }
+
+  /* Parallax */
+  .parallax {
+    transform-style: preserve-3d;
+    perspective: 1000px;
   }
 }
