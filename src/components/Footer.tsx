@@ -12,11 +12,11 @@ const footerLinks = {
   company: [
     { label: "About Nexus", path: "/about" },
     { label: "Contact", path: "/contact" },
+    { label: "Data Sources", path: "/data-sources" },
   ],
   legal: [
     { label: "Privacy Policy", path: "/privacy" },
     { label: "Terms of Service", path: "/terms" },
-    { label: "Data Sources", path: "/data-sources" },
   ],
 };
 

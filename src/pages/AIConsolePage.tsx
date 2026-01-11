@@ -10,13 +10,15 @@ import {
   ChevronRight,
   Loader2,
   AlertCircle,
-  Map
+  Map,
+  Lock
 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { aiSpatialQuery } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const exampleQueries = [
   "Find all parcels in Travis County over 5 acres with commercial zoning",
@@ -50,6 +52,7 @@ const AIConsolePage = () => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, session } = useAuth();
 
   const generateSessionId = () => {
     return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -64,7 +67,11 @@ const AIConsolePage = () => {
 
     try {
       const sessionId = generateSessionId();
-      const response = await aiSpatialQuery(query, sessionId);
+      const response = await aiSpatialQuery(
+        query,
+        sessionId,
+        session?.access_token
+      );
 
       const newResult: QueryResult = {
         query: response.query,
@@ -126,6 +133,34 @@ const AIConsolePage = () => {
             Every decision is explainable and auditable.
           </p>
         </motion.div>
+
+        {/* Auth Status Banner */}
+        {!user && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="max-w-3xl mx-auto mb-6"
+          >
+            <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Lock className="h-5 w-5 text-primary" />
+                <div>
+                  <p className="text-sm font-medium">Sign in for full access</p>
+                  <p className="text-xs text-muted-foreground">
+                    Query history and audit logs require authentication
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => navigate("/signin")}
+                className="btn-premium text-primary-foreground"
+              >
+                Sign In
+              </Button>
+            </div>
+          </motion.div>
+        )}
 
         {/* Query Input */}
         <motion.div
