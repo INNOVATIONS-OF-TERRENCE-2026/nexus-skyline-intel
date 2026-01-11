@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -14,21 +14,40 @@ import {
   Building2,
   DollarSign,
   FileText,
-  TrendingUp
+  TrendingUp,
+  Search
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import nexusLogoWatermark from "@/assets/nexus-logo-watermark.png";
 
 // Texas center coordinates
 const TEXAS_CENTER: [number, number] = [-99.9018, 31.9686];
 const TEXAS_BOUNDS: [[number, number], [number, number]] = [
-  [-106.6456, 25.8371], // Southwest
-  [-93.5083, 36.5007],  // Northeast
+  [-106.6456, 25.8371],
+  [-93.5083, 36.5007],
+];
+
+// Major Texas county centroids for demo
+const TEXAS_COUNTIES = [
+  { name: "Travis", fips: "48453", center: [-97.7431, 30.2672], population: 1290188 },
+  { name: "Harris", fips: "48201", center: [-95.3698, 29.7604], population: 4731145 },
+  { name: "Dallas", fips: "48113", center: [-96.7970, 32.7767], population: 2613539 },
+  { name: "Bexar", fips: "48029", center: [-98.4936, 29.4241], population: 2009324 },
+  { name: "Tarrant", fips: "48439", center: [-97.3308, 32.7555], population: 2110640 },
+  { name: "Collin", fips: "48085", center: [-96.5785, 33.1972], population: 1064465 },
+  { name: "Denton", fips: "48121", center: [-97.1314, 33.2148], population: 906422 },
+  { name: "Hidalgo", fips: "48215", center: [-98.1614, 26.2034], population: 870781 },
+  { name: "Fort Bend", fips: "48157", center: [-95.7562, 29.5693], population: 822779 },
+  { name: "El Paso", fips: "48141", center: [-106.4850, 31.7619], population: 865657 },
+  { name: "Williamson", fips: "48491", center: [-97.6010, 30.6483], population: 609017 },
+  { name: "Montgomery", fips: "48339", center: [-95.5030, 30.3000], population: 620443 },
 ];
 
 const mapLayers = [
-  { id: "parcels", label: "Parcels", color: "hsl(43, 56%, 52%)" },
-  { id: "zoning", label: "Zoning", color: "hsl(168, 100%, 48%)" },
-  { id: "flood", label: "Flood Zones", color: "hsl(217, 100%, 62%)" },
+  { id: "counties", label: "Counties", color: "hsl(43, 56%, 52%)" },
+  { id: "parcels", label: "Parcels", color: "hsl(168, 100%, 48%)" },
+  { id: "zoning", label: "Zoning", color: "hsl(217, 100%, 62%)" },
+  { id: "flood", label: "Flood Zones", color: "hsl(200, 100%, 50%)" },
   { id: "value", label: "Value/Acre", color: "hsl(43, 100%, 51%)" },
   { id: "permits", label: "Permits", color: "hsl(0, 84%, 60%)" },
 ];
@@ -44,22 +63,71 @@ interface ParcelInfo {
   owner: string;
 }
 
+interface CountyInfo {
+  name: string;
+  fips: string;
+  population: number;
+}
+
 const TexasMapPage = () => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [activeLayers, setActiveLayers] = useState<string[]>(["parcels"]);
+  const [activeLayers, setActiveLayers] = useState<string[]>(["counties"]);
   const [showLayerPanel, setShowLayerPanel] = useState(false);
   const [selectedParcel, setSelectedParcel] = useState<ParcelInfo | null>(null);
+  const [selectedCounty, setSelectedCounty] = useState<CountyInfo | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+
+  const addCountyMarkers = useCallback(() => {
+    if (!map.current) return;
+
+    // Clear existing markers
+    markersRef.current.forEach(marker => marker.remove());
+    markersRef.current = [];
+
+    TEXAS_COUNTIES.forEach((county) => {
+      // Create custom marker element
+      const el = document.createElement("div");
+      el.className = "county-marker";
+      el.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-primary/80 border-2 border-primary flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-lg" style="box-shadow: 0 0 15px hsl(43 56% 52% / 0.4);">
+          <span class="text-[10px] font-bold text-primary-foreground">${county.name.slice(0, 2)}</span>
+        </div>
+      `;
+
+      el.addEventListener("click", () => {
+        setSelectedCounty({
+          name: county.name,
+          fips: county.fips,
+          population: county.population,
+        });
+
+        map.current?.flyTo({
+          center: county.center as [number, number],
+          zoom: 9,
+          duration: 1500,
+        });
+      });
+
+      const marker = new mapboxgl.Marker({ element: el })
+        .setLngLat(county.center as [number, number])
+        .addTo(map.current!);
+
+      markersRef.current.push(marker);
+    });
+  }, []);
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
-    // Get token from environment
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     
     if (!token) {
-      console.warn("Mapbox token not found. Map will not render.");
+      console.warn("Mapbox token not found. Using placeholder.");
+      setMapLoaded(true);
       return;
     }
 
@@ -81,21 +149,68 @@ const TexasMapPage = () => {
 
     map.current.on("load", () => {
       setMapLoaded(true);
-      
-      // Add Texas boundary outline (placeholder - would connect to real data)
-      // This would be replaced with actual PostGIS data from Supabase
+
+      // Add Texas outline
+      map.current!.addSource("texas-outline", {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [-106.6456, 31.8],
+              [-103.0, 32.0],
+              [-103.0, 36.5],
+              [-100.0, 36.5],
+              [-100.0, 34.5],
+              [-94.5, 33.6],
+              [-94.0, 29.5],
+              [-97.0, 26.0],
+              [-99.0, 26.0],
+              [-101.5, 29.8],
+              [-106.5, 31.8],
+              [-106.6456, 31.8],
+            ]],
+          },
+        },
+      });
+
+      map.current!.addLayer({
+        id: "texas-outline-layer",
+        type: "line",
+        source: "texas-outline",
+        paint: {
+          "line-color": "#D4AF37",
+          "line-width": 2,
+          "line-opacity": 0.6,
+        },
+      });
+
+      map.current!.addLayer({
+        id: "texas-fill-layer",
+        type: "fill",
+        source: "texas-outline",
+        paint: {
+          "fill-color": "#D4AF37",
+          "fill-opacity": 0.05,
+        },
+      });
+
+      addCountyMarkers();
     });
 
-    // Cleanup
     return () => {
+      markersRef.current.forEach(marker => marker.remove());
       map.current?.remove();
       map.current = null;
     };
-  }, []);
+  }, [addCountyMarkers]);
 
   const handleZoomIn = () => map.current?.zoomIn();
   const handleZoomOut = () => map.current?.zoomOut();
   const handleResetView = () => {
+    setSelectedCounty(null);
     map.current?.flyTo({
       center: TEXAS_CENTER,
       zoom: 5.5,
@@ -111,7 +226,6 @@ const TexasMapPage = () => {
     );
   };
 
-  // Demo parcel selection (would be replaced with real click handler)
   const handleDemoParcelClick = () => {
     setSelectedParcel({
       id: "TX-TRAVIS-001234",
@@ -125,6 +239,13 @@ const TexasMapPage = () => {
     });
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/ai-console?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
   return (
     <Layout fullScreen>
       <div className="relative h-[calc(100vh-64px)] w-full">
@@ -133,10 +254,31 @@ const TexasMapPage = () => {
 
         {/* Loading State */}
         {!mapLoaded && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background">
+          <div className="absolute inset-0 flex items-center justify-center bg-background z-20">
             <div className="text-center">
               <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
               <p className="text-muted-foreground">Loading Texas Intelligence Map...</p>
+            </div>
+          </div>
+        )}
+
+        {/* No Token Fallback */}
+        {mapLoaded && !import.meta.env.VITE_MAPBOX_ACCESS_TOKEN && (
+          <div className="absolute inset-0 flex items-center justify-center bg-background/95 z-10">
+            <div className="text-center max-w-md p-8">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Building2 className="h-8 w-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-semibold mb-2">Map Configuration Required</h2>
+              <p className="text-muted-foreground mb-4">
+                Add your Mapbox access token to enable the interactive Texas map.
+              </p>
+              <Button
+                onClick={handleDemoParcelClick}
+                className="btn-premium text-primary-foreground"
+              >
+                View Demo Parcel
+              </Button>
             </div>
           </div>
         )}
@@ -145,12 +287,12 @@ const TexasMapPage = () => {
         <img
           src={nexusLogoWatermark}
           alt=""
-          className="absolute bottom-4 left-4 h-16 md:h-20 watermark"
+          className="absolute bottom-4 left-4 h-16 md:h-20 watermark pointer-events-none"
           aria-hidden="true"
         />
 
         {/* Map Controls */}
-        <div className="absolute top-4 right-4 flex flex-col gap-2">
+        <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
           <Button
             variant="outline"
             size="icon"
@@ -193,7 +335,7 @@ const TexasMapPage = () => {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              className="absolute top-4 right-16 w-56 glass-strong rounded-lg border border-border/50 p-4"
+              className="absolute top-4 right-16 w-56 glass-strong rounded-lg border border-border/50 p-4 z-10"
             >
               <h3 className="text-sm font-semibold mb-3">Map Layers</h3>
               <div className="space-y-2">
@@ -219,26 +361,66 @@ const TexasMapPage = () => {
           )}
         </AnimatePresence>
 
-        {/* Search/Query Bar */}
-        <div className="absolute top-4 left-4 right-20 md:right-auto md:w-96">
-          <div className="glass-strong rounded-lg border border-border/50 p-2">
+        {/* Search Bar */}
+        <form onSubmit={handleSearchSubmit} className="absolute top-4 left-4 right-20 md:right-auto md:w-96 z-10">
+          <div className="glass-strong rounded-lg border border-border/50 p-2 flex items-center gap-2">
+            <Search className="h-4 w-4 text-muted-foreground ml-2" />
             <input
               type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search address, parcel ID, or ask AI..."
-              className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground px-3 py-2"
+              className="flex-1 bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground px-2 py-2"
             />
+            <Button type="submit" size="sm" variant="ghost" className="text-primary">
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
-        </div>
+        </form>
 
-        {/* Demo Button (temporary) */}
-        <div className="absolute bottom-20 left-4">
-          <Button
-            onClick={handleDemoParcelClick}
-            className="glass-strong border border-primary/30 text-primary hover:bg-primary/10"
-          >
-            View Demo Parcel
-          </Button>
-        </div>
+        {/* County Info Card */}
+        <AnimatePresence>
+          {selectedCounty && !selectedParcel && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              className="absolute bottom-24 left-4 w-72 glass-strong rounded-lg border border-border/50 p-4 z-10"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <p className="text-xs text-primary font-medium">COUNTY</p>
+                  <h3 className="text-lg font-semibold">{selectedCounty.name}</h3>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSelectedCounty(null)}
+                  className="h-6 w-6 text-muted-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">FIPS Code</span>
+                  <span>{selectedCounty.fips}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Population</span>
+                  <span>{selectedCounty.population.toLocaleString()}</span>
+                </div>
+              </div>
+              <Button
+                onClick={handleDemoParcelClick}
+                size="sm"
+                className="w-full mt-4 btn-premium text-primary-foreground"
+              >
+                View Demo Parcel
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Parcel Intelligence Panel */}
         <AnimatePresence>
@@ -248,10 +430,9 @@ const TexasMapPage = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 300 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="absolute top-0 right-0 bottom-0 w-full md:w-96 glass-strong border-l border-border/50 overflow-y-auto"
+              className="absolute top-0 right-0 bottom-0 w-full md:w-96 glass-strong border-l border-border/50 overflow-y-auto z-20"
             >
               <div className="p-6">
-                {/* Header */}
                 <div className="flex items-start justify-between mb-6">
                   <div>
                     <p className="text-xs text-primary font-medium mb-1">
@@ -269,7 +450,6 @@ const TexasMapPage = () => {
                   </Button>
                 </div>
 
-                {/* Address */}
                 <div className="mb-6">
                   <p className="text-sm text-foreground">{selectedParcel.address}</p>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -277,7 +457,6 @@ const TexasMapPage = () => {
                   </p>
                 </div>
 
-                {/* Quick Stats */}
                 <div className="grid grid-cols-2 gap-4 mb-6">
                   <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
@@ -299,7 +478,6 @@ const TexasMapPage = () => {
                   </div>
                 </div>
 
-                {/* Details */}
                 <div className="space-y-4">
                   <div className="p-4 rounded-lg border border-border/50">
                     <div className="flex items-center gap-2 text-sm font-medium mb-3">
@@ -334,7 +512,6 @@ const TexasMapPage = () => {
                   </div>
                 </div>
 
-                {/* Action Button */}
                 <Button className="w-full mt-6 btn-premium text-primary-foreground font-medium">
                   View Full Report
                   <ChevronRight className="h-4 w-4 ml-2" />
