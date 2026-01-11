@@ -1,0 +1,19 @@
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+
+[studio]
+enabled = true
+port = 54323
+
+[functions.ai-spatial-query]
+verify_jwt = false
+
+[functions.parcel-insight]
+verify_jwt = false
+
+[functions.market-forecast]
+verify_jwt = false
