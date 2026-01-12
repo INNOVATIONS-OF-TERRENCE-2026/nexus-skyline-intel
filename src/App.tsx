@@ -10,6 +10,9 @@ import AIConsolePage from "./pages/AIConsolePage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import InvestorsPage from "./pages/InvestorsPage";
 import BuildersPage from "./pages/BuildersPage";
+import PermitTrackingPage from "./pages/PermitTrackingPage";
+import ZoningAnalysisPage from "./pages/ZoningAnalysisPage";
+import OpportunityFinderPage from "./pages/OpportunityFinderPage";
 import AboutPage from "./pages/AboutPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
@@ -36,6 +39,9 @@ const App = () => (
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/investors" element={<InvestorsPage />} />
             <Route path="/builders" element={<BuildersPage />} />
+            <Route path="/builders/permits" element={<PermitTrackingPage />} />
+            <Route path="/builders/zoning" element={<ZoningAnalysisPage />} />
+            <Route path="/builders/opportunities" element={<OpportunityFinderPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
