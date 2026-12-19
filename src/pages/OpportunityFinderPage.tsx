@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OfficialOpportunities } from "@/components/OfficialOpportunities";
 import { COUNTIES, Parcel, ZONING_RULES, buildableEnvelope, formatMoney, rankedOpportunities } from "@/lib/nexus";
 
 const floorArea = (p: Parcel) => buildableEnvelope(p.acres, ZONING_RULES[p.zoning]).maxFloorAreaSqft;
@@ -29,7 +30,8 @@ const reasoningFor = (p: Parcel): string =>
 
 const OpportunityFinderPage = () => {
   const [params, setParams] = useSearchParams();
-  const county = params.get("county") ?? "all";
+  const demo = params.get("source") === "demo";
+  const county = COUNTIES.some((c) => c.name === params.get("county")) ? params.get("county")! : "all";
   const sortBy = params.get("sort") ?? "score";
   const setParam = (key: string, value: string, fallback: string) =>
     setParams((prev) => {
@@ -58,9 +60,29 @@ const OpportunityFinderPage = () => {
             Ranked Discovery
           </div>
           <h1 className="text-3xl md:text-4xl font-bold mb-2">Opportunity Finder</h1>
-          <p className="text-muted-foreground max-w-2xl">Every parcel scored by underutilization: the share of value sitting in the land, multiplied by how fast permits are being pulled nearby.</p>
+          <p className="text-muted-foreground max-w-2xl">
+            {demo
+              ? "Demo parcels scored by underutilization: the share of value sitting in the land, multiplied by how fast permits are being pulled nearby."
+              : "Official county appraisal records, read live and ranked by underutilization: the share of appraised value sitting in the land."}
+          </p>
+          <div className="mt-5 inline-flex rounded-lg border border-border/50 p-1 glass" role="group" aria-label="Data source">
+            {[["official", "Official county records"], ["demo", "Demo parcels"]].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={demo === (id === "demo")}
+                onClick={() => setParams(id === "demo" ? { source: "demo" } : {}, { replace: true })}
+                className={`rounded-md px-3 py-1.5 text-sm transition-colors ${demo === (id === "demo") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </motion.div>
 
+        {!demo && <OfficialOpportunities />}
+
+        {demo && <>
         <div className="flex flex-wrap items-center gap-4 mb-8">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
@@ -154,6 +176,7 @@ const OpportunityFinderPage = () => {
             </motion.div>
           ))}
         </div>
+        </>}
       </div>
     </Layout>
   );
