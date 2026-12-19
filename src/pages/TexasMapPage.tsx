@@ -173,10 +173,10 @@ const TexasMapPage = () => {
     };
 
     ["parcels-fill", "parcel-points"].forEach((layer) => {
-      m.on("mousemove", layer, (e) => setHover((e.features?.[0]?.properties?.id as string) ?? null));
+      m.on("mousemove", layer, (e) => setHover(((e.features?.[0] as any)?.properties?.id as string) ?? null));
       m.on("mouseleave", layer, () => setHover(null));
       m.on("click", layer, (e) => {
-        const id = e.features?.[0]?.properties?.id as string | undefined;
+        const id = (e.features?.[0] as any)?.properties?.id as string | undefined;
         if (id) select(id);
       });
     });
