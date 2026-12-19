@@ -12,38 +12,41 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { staggerContainer, staggerChild } from "@/lib/motion";
+import { COUNTIES, PARCELS, PERMITS, ZONING_RULES, formatMoney } from "@/lib/nexus";
+
+const avgPermitValue = PERMITS.reduce((sum, p) => sum + p.value, 0) / PERMITS.length;
 
 const stats = [
-  { label: "Active Permits", value: "24,851", change: "+12%", icon: FileText },
-  { label: "Avg Permit Value", value: "$2.4M", change: "+8%", icon: TrendingUp },
-  { label: "Counties Tracked", value: "254", change: "100%", icon: Map },
-  { label: "AI Opportunities", value: "1,247", change: "+34%", icon: Target },
+  { label: "Permits in 2024", value: String(PERMITS.length), change: "Sample data", icon: FileText },
+  { label: "Avg Permit Value", value: formatMoney(avgPermitValue), change: "2024", icon: TrendingUp },
+  { label: "Counties with Data", value: String(COUNTIES.length), change: "Dallas · Harris · Travis", icon: Map },
+  { label: "Parcels Scored", value: String(PARCELS.length), change: "Ranked", icon: Target },
 ];
 
 const tools = [
   {
     title: "Permit Tracking",
-    description: "Real-time permit monitoring across all Texas counties. Track new filings, approvals, and trends.",
+    description: "Filter permits by county, status, value and date, then open the parcel behind each one.",
     icon: FileText,
     href: "/builders/permits",
     color: "secondary",
-    stats: "24,851 active permits",
+    stats: `${PERMITS.length} permits tracked`,
   },
   {
     title: "Zoning Analysis",
-    description: "Interactive zoning overlays with AI-powered explanations. Understand development potential instantly.",
+    description: "See what each parcel's zoning allows: height, setbacks, floor area and homes.",
     icon: Layers,
     href: "/builders/zoning",
     color: "accent",
-    stats: "6 zoning types tracked",
+    stats: `${Object.keys(ZONING_RULES).length} zoning districts`,
   },
   {
     title: "Opportunity Finder",
-    description: "AI-ranked development opportunities based on market signals, permit velocity, and appreciation trends.",
+    description: "Parcels ranked by how much of their value sits in the land and how fast permits are moving nearby.",
     icon: Target,
     href: "/builders/opportunities",
     color: "primary",
-    stats: "1,247 opportunities scored",
+    stats: `${PARCELS.length} parcels scored`,
   },
 ];
 

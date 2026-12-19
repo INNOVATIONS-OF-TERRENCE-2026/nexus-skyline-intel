@@ -1,191 +1,153 @@
 /**
- * Permit Tracking Page
- * Real-time permit tracking with map + table sync
+ * Permit Tracking - filterable permits from the shared dataset
  */
 
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { FileText, Filter, MapPin, Calendar, DollarSign, Building2, ArrowUpRight } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { FileText, Filter, MapPin, Calendar, DollarSign, Building2, ArrowUpRight, Map } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { SkeletonTable, EmptyState } from "@/components/LoadingStates";
-import { staggerContainer, staggerChild } from "@/lib/motion";
-
-// Sample permit data
-const samplePermits = [
-  { id: "P-2024-001", type: "New Construction", address: "1234 Main St, Dallas", county: "Dallas", value: 2450000, status: "Approved", date: "2024-01-15" },
-  { id: "P-2024-002", type: "Commercial Renovation", address: "5678 Commerce Blvd, Houston", county: "Harris", value: 890000, status: "Under Review", date: "2024-01-14" },
-  { id: "P-2024-003", type: "Multi-Family", address: "910 Oak Ave, Austin", county: "Travis", value: 5200000, status: "Approved", date: "2024-01-13" },
-  { id: "P-2024-004", type: "New Construction", address: "2468 Cedar Ln, Fort Worth", county: "Tarrant", value: 1750000, status: "Pending", date: "2024-01-12" },
-  { id: "P-2024-005", type: "Industrial", address: "1357 Industrial Dr, San Antonio", county: "Bexar", value: 3100000, status: "Approved", date: "2024-01-11" },
-  { id: "P-2024-006", type: "Mixed Use", address: "7890 Downtown Ave, Dallas", county: "Dallas", value: 8500000, status: "Under Review", date: "2024-01-10" },
-];
+import { EmptyState } from "@/components/LoadingStates";
+import { COUNTIES, DATA_AS_OF, PERMITS, daysBeforeAsOf, formatMoney } from "@/lib/nexus";
 
 const statusColors: Record<string, string> = {
-  "Approved": "bg-accent/20 text-accent border-accent/30",
+  Approved: "bg-accent/20 text-accent border-accent/30",
+  Final: "bg-primary/15 text-primary border-primary/30",
   "Under Review": "bg-secondary/20 text-secondary border-secondary/30",
-  "Pending": "bg-muted text-muted-foreground border-border",
+  Pending: "bg-muted text-muted-foreground border-border",
 };
 
+const VALUE_OPTIONS = [["0", "Any value"], ["250000", "$250K and up"], ["500000", "$500K and up"], ["1000000", "$1M and up"]];
+const WINDOW_OPTIONS = [["366", "All of 2024"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["180", "Last 180 days"]];
+
 const PermitTrackingPage = () => {
-  const [selectedCounty, setSelectedCounty] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const county = params.get("county") ?? "all";
+  const status = params.get("status") ?? "all";
+  const minValue = params.get("min") ?? "0";
+  const windowDays = params.get("days") ?? "366";
+  const search = params.get("q") ?? "";
+  const setParam = (key: string, value: string, fallback: string) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === fallback) next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
 
-  const filteredPermits = samplePermits.filter(permit => {
-    const matchesCounty = selectedCounty === "all" || permit.county === selectedCounty;
-    const matchesSearch = permit.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          permit.id.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCounty && matchesSearch;
-  });
+  const filtered = PERMITS.filter((p) => county === "all" || p.county === county)
+    .filter((p) => status === "all" || p.status === status)
+    .filter((p) => p.value >= Number(minValue))
+    .filter((p) => daysBeforeAsOf(p.date) <= Number(windowDays))
+    .filter((p) => `${p.address} ${p.id} ${p.parcelId} ${p.type}`.toLowerCase().includes(search.toLowerCase()));
 
-  const totalValue = filteredPermits.reduce((sum, p) => sum + p.value, 0);
+  const totalValue = filtered.reduce((sum, p) => sum + p.value, 0);
+  const parcelIds = [...new Set(filtered.map((p) => p.parcelId))];
+
+  const stats = [
+    { icon: FileText, label: "Permits", value: String(filtered.length), tone: "text-gradient-gold" },
+    { icon: DollarSign, label: "Total Value", value: formatMoney(totalValue), tone: "" },
+    { icon: Building2, label: "Approved or Final", value: String(filtered.filter((p) => p.status === "Approved" || p.status === "Final").length), tone: "text-accent" },
+    { icon: Calendar, label: "Last 90 Days", value: String(filtered.filter((p) => daysBeforeAsOf(p.date) <= 90).length), tone: "" },
+  ];
 
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8">
         <BackButton />
-        
-        {/* Header */}
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary/10 text-secondary text-sm font-medium mb-4">
             <FileText className="h-4 w-4" />
             Permit Intelligence
           </div>
           <h1 className="text-3xl md:text-4xl font-bold mb-2">Permit Tracking</h1>
-          <p className="text-muted-foreground">Real-time building permit monitoring across Texas</p>
+          <p className="text-muted-foreground">Sample permits across Dallas, Harris and Travis counties · as of {DATA_AS_OF}</p>
         </motion.div>
 
-        {/* Stats Cards */}
-        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <motion.div variants={staggerChild}>
-            <Card className="glass border-border/50">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {stats.map(({ icon: Icon, label, value, tone }) => (
+            <Card key={label} className="glass border-border/50">
               <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                  <FileText className="h-4 w-4" />
-                  <span className="text-xs uppercase tracking-wide">Total Permits</span>
-                </div>
-                <p className="text-2xl font-bold text-gradient-gold">{filteredPermits.length}</p>
+                <div className="flex items-center gap-2 text-muted-foreground mb-1"><Icon className="h-4 w-4" /><span className="text-xs uppercase tracking-wide">{label}</span></div>
+                <p className={`text-2xl font-bold ${tone}`}>{value}</p>
               </CardContent>
             </Card>
-          </motion.div>
-          <motion.div variants={staggerChild}>
-            <Card className="glass border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                  <DollarSign className="h-4 w-4" />
-                  <span className="text-xs uppercase tracking-wide">Total Value</span>
-                </div>
-                <p className="text-2xl font-bold">${(totalValue / 1000000).toFixed(1)}M</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-          <motion.div variants={staggerChild}>
-            <Card className="glass border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                  <Building2 className="h-4 w-4" />
-                  <span className="text-xs uppercase tracking-wide">Approved</span>
-                </div>
-                <p className="text-2xl font-bold text-accent">{filteredPermits.filter(p => p.status === "Approved").length}</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-          <motion.div variants={staggerChild}>
-            <Card className="glass border-border/50">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                  <Calendar className="h-4 w-4" />
-                  <span className="text-xs uppercase tracking-wide">This Week</span>
-                </div>
-                <p className="text-2xl font-bold">{filteredPermits.length}</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </motion.div>
+          ))}
+        </div>
 
-        {/* Filters */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex flex-wrap gap-4 mb-6">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <Select value={selectedCounty} onValueChange={setSelectedCounty}>
-              <SelectTrigger className="w-40 glass border-border/50">
-                <SelectValue placeholder="County" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Counties</SelectItem>
-                <SelectItem value="Dallas">Dallas</SelectItem>
-                <SelectItem value="Harris">Harris</SelectItem>
-                <SelectItem value="Travis">Travis</SelectItem>
-                <SelectItem value="Tarrant">Tarrant</SelectItem>
-                <SelectItem value="Bexar">Bexar</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Input placeholder="Search permits..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-64 glass border-border/50" />
-        </motion.div>
-
-        {/* Permits Table */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          {isLoading ? (
-            <SkeletonTable rows={6} />
-          ) : filteredPermits.length === 0 ? (
-            <EmptyState message="No permits match your filters" />
-          ) : (
-            <Card className="glass border-border/50 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border/50">
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Permit ID</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Type</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Address</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">County</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Value</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Status</th>
-                      <th className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">Date</th>
-                      <th className="p-4"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredPermits.map((permit, index) => (
-                      <motion.tr 
-                        key={permit.id} 
-                        initial={{ opacity: 0, x: -10 }} 
-                        animate={{ opacity: 1, x: 0 }} 
-                        transition={{ delay: index * 0.05 }}
-                        className="border-b border-border/30 hover:bg-muted/30 transition-colors"
-                      >
-                        <td className="p-4 font-mono text-sm text-primary">{permit.id}</td>
-                        <td className="p-4 text-sm">{permit.type}</td>
-                        <td className="p-4 text-sm flex items-center gap-2">
-                          <MapPin className="h-3 w-3 text-muted-foreground" />
-                          {permit.address}
-                        </td>
-                        <td className="p-4 text-sm text-muted-foreground">{permit.county}</td>
-                        <td className="p-4 text-sm font-medium">${permit.value.toLocaleString()}</td>
-                        <td className="p-4">
-                          <Badge variant="outline" className={statusColors[permit.status]}>{permit.status}</Badge>
-                        </td>
-                        <td className="p-4 text-sm text-muted-foreground">{permit.date}</td>
-                        <td className="p-4">
-                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80">
-                            <ArrowUpRight className="h-4 w-4" />
-                          </Button>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <Filter className="h-4 w-4 text-muted-foreground" />
+          <Select value={county} onValueChange={(v) => setParam("county", v, "all")}>
+            <SelectTrigger className="w-36 glass border-border/50" aria-label="County"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Counties</SelectItem>
+              {COUNTIES.map((c) => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={status} onValueChange={(v) => setParam("status", v, "all")}>
+            <SelectTrigger className="w-36 glass border-border/50" aria-label="Status"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any status</SelectItem>
+              {Object.keys(statusColors).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={minValue} onValueChange={(v) => setParam("min", v, "0")}>
+            <SelectTrigger className="w-40 glass border-border/50" aria-label="Minimum value"><SelectValue /></SelectTrigger>
+            <SelectContent>{VALUE_OPTIONS.map(([v, label]) => <SelectItem key={v} value={v}>{label}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={windowDays} onValueChange={(v) => setParam("days", v, "366")}>
+            <SelectTrigger className="w-40 glass border-border/50" aria-label="Date range"><SelectValue /></SelectTrigger>
+            <SelectContent>{WINDOW_OPTIONS.map(([v, label]) => <SelectItem key={v} value={v}>{label}</SelectItem>)}</SelectContent>
+          </Select>
+          <Input aria-label="Search permits" placeholder="Search permits..." value={search} onChange={(e) => setParam("q", e.target.value, "")} className="w-56 glass border-border/50" />
+          {parcelIds.length > 0 && (
+            <Button asChild variant="outline" size="sm" className="border-primary/30 text-primary hover:bg-primary/10">
+              <Link to={`/map?parcels=${parcelIds.join(",")}`}><Map className="h-4 w-4 mr-1" />Show on map</Link>
+            </Button>
           )}
-        </motion.div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState message="No permits match your filters" />
+        ) : (
+          <Card className="glass border-border/50 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border/50">
+                    {["Permit ID", "Type", "Address", "County", "Value", "Status", "Date", ""].map((h) => (
+                      <th key={h} className="text-left p-4 text-xs uppercase tracking-wide text-muted-foreground font-medium">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((permit) => (
+                    <tr key={permit.id} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
+                      <td className="p-4 font-mono text-sm text-primary whitespace-nowrap">{permit.id}</td>
+                      <td className="p-4 text-sm">{permit.type}</td>
+                      <td className="p-4 text-sm"><span className="flex items-center gap-2"><MapPin className="h-3 w-3 text-muted-foreground shrink-0" />{permit.address}</span></td>
+                      <td className="p-4 text-sm text-muted-foreground">{permit.county}</td>
+                      <td className="p-4 text-sm font-medium">${permit.value.toLocaleString()}</td>
+                      <td className="p-4"><Badge variant="outline" className={statusColors[permit.status]}>{permit.status}</Badge></td>
+                      <td className="p-4 text-sm text-muted-foreground whitespace-nowrap">{permit.date}</td>
+                      <td className="p-4">
+                        <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary/80">
+                          <Link to={`/parcel/${permit.parcelId}`} aria-label={`Open parcel ${permit.parcelId}`}><ArrowUpRight className="h-4 w-4" /></Link>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
       </div>
     </Layout>
   );
