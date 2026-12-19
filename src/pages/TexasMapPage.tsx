@@ -71,6 +71,9 @@ const TexasMapPage = () => {
   const [hoverParcel, setHoverParcel] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  // The URL setter changes identity on every URL change; the map must not be rebuilt for that.
+  const setParamsRef = useRef(setParams);
+  setParamsRef.current = setParams;
   const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
   const colorMode = (COLOR_MODES.find((m) => m.id === params.get("color"))?.id ?? "zoning") as ColorMode;
@@ -107,7 +110,7 @@ const TexasMapPage = () => {
     m.addControl(new mapboxgl.AttributionControl({ compact: true }), "top-left");
 
     const select = (id: string) =>
-      setParams((prev) => {
+      setParamsRef.current((prev) => {
         const next = new URLSearchParams(prev);
         next.set("parcel", id);
         return next;
@@ -182,8 +185,8 @@ const TexasMapPage = () => {
     });
     m.on("mousemove", (e) => setCursorCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
 
-    return () => { m.remove(); map.current = null; };
-  }, [token, setParams]);
+    return () => { m.remove(); map.current = null; setMapLoaded(false); };
+  }, [token]);
 
   // Colour mode
   useEffect(() => {
